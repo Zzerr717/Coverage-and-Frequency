@@ -1,0 +1,369 @@
+const stores = [
+  {name:"WEIGEL'S #20 / 322550", city:"Powell", address:"2119 West Emory Road, Powell, TN 37849", coverage:2, frequency:3, occm:"HV"},
+  {name:"GIT-N-GO MKT. #1 / 322619", city:"Clinton", address:"1106 North Charles G Seivers Boulevard, Clinton, TN 37716", coverage:2, frequency:3, occm:"HV"},
+  {name:"GIT N GO 2 / 322629", city:"Clinton", address:"501 South Charles G Seivers Boulevard, Clinton, TN 37716", coverage:3, frequency:4, occm:"SV"},
+  {name:"WEIGEL'S #12 / 322674", city:"Knoxville", address:"5621 Western Avenue, Knoxville, TN 37921", coverage:3, frequency:4, occm:"SV"},
+  {name:"WEIGEL'S #45 / 355807", city:"Knoxville", address:"7801 Oak Ridge Highway, Knoxville, TN 37931", coverage:3, frequency:4, occm:"SV"},
+  {name:"THE LOCAL MARKET #112 / 597906", city:"Knoxville", address:"7322 Oak Ridge Highway, Knoxville, TN 37931", coverage:1, frequency:1, occm:"LV"},
+  {name:"KENJO #21 / 601638", city:"Knoxville", address:"8901 Oak Ridge Highway, Knoxville, TN 37931", coverage:2, frequency:2, occm:"NV"},
+  {name:"WEIGEL'S #36 / 641114", city:"Oak Ridge", address:"2385 Oak Ridge Turnpike, Oak Ridge, TN 37830", coverage:2, frequency:3, occm:"HV"},
+  {name:"WEIGEL'S #49 / 693691", city:"Knoxville", address:"8410 Middlebrook Pike, Knoxville, TN 37923", coverage:3, frequency:4, occm:"SV"},
+  {name:"WEIGEL'S #30 / 830436", city:"Knoxville", address:"1000 North Cedar Bluff Road, Knoxville, TN 37923", coverage:3, frequency:4, occm:"SV"},
+  {name:"GIT N GO 3 / 830472", city:"Clinton", address:"638 Clinch Avenue, Clinton, TN 37716", coverage:3, frequency:4, occm:"SV"},
+  {name:"WEIGEL'S #32 / 830621", city:"Knoxville", address:"9148 Fox Lonas Road Northwest, Knoxville, TN 37923", coverage:3, frequency:4, occm:"SV"},
+  {name:"PILOT TRAVEL #403 / 167910", city:"Heiskell", address:"1915 East Raccoon Valley Drive, Heiskell, TN 37754", coverage:2, frequency:3, occm:"HV"},
+  {name:"KENJO MKT #37 / 162306", city:"Oak Ridge", address:"1395 TURNPIKE, Oak Ridge, TN 37830", coverage:2, frequency:3, occm:"HV"},
+  {name:"MIKE'S SERVICE STATI / 734409", city:"Oneida", address:"18810 Alberta Street, Oneida, TN 37841", coverage:1, frequency:1, occm:"LV"},
+  {name:"SMOKEY'S TOBACCO OUT / 854547", city:"Helenwood", address:"14450 Scott Highway, Helenwood, TN 37755", coverage:2, frequency:3, occm:"HV"},
+  {name:"LOVELL SHELL / 861078", city:"Knoxville", address:"512 Lovell Road, Knoxville, TN 37932", coverage:1, frequency:1, occm:"LV"},
+  {name:"MAPCO # 420882 / 883964", city:"Knoxville", address:"7301 Middlebrook Pike, Knoxville, TN 37909", coverage:2, frequency:3, occm:"HV"},
+  {name:"BIG ORANGE COUNTRY S / 935312", city:"Oneida", address:"19803 Alberta Street, Oneida, TN 37841", coverage:2, frequency:3, occm:"HV"},
+  {name:"LEE'S FOOD MART #17 / 970237", city:"Wartburg", address:"222 Mill Street, Wartburg, TN 37887", coverage:1, frequency:1, occm:"LV"},
+  {name:"WEIGEL'S #63 / 036589", city:"Knoxville", address:"9729 Middlebrook Pike, Knoxville, TN 37931", coverage:3, frequency:4, occm:"SV"},
+  {name:"LEE'S FOOD MART #6 / 057397", city:"Oneida", address:"15872 Scott Highway, Oneida, TN 37841", coverage:1, frequency:1, occm:"LV"},
+  {name:"LEE'S FOOD MART #20 / 057418", city:"Huntsville", address:"545 Baker Highway, Huntsville, TN 37756", coverage:1, frequency:1, occm:"LV"},
+  {name:"LEE'S FOOD MART #24 / 057428", city:"Winfield", address:"24550 Scott Highway, Winfield, TN 37892", coverage:2, frequency:2, occm:"NV"},
+  {name:"LEE'S FOOD MART #25 / 057433", city:"Oneida", address:"976 West 3rd Avenue, Oneida, TN 37841", coverage:1, frequency:1, occm:"LV"},
+  {name:"MURPHY EXPRESS #8539 - K / 143157", city:"Oneida", address:"19743 Alberta Street, Oneida, TN 37841", coverage:2, frequency:3, occm:"HV"},
+  {name:"Snack N Pack / 223708", city:"Coalfield", address:"5707 Knoxville Highway, Coalfield, TN 37719", coverage:2, frequency:2, occm:"NV"},
+  {name:"FAST TRACK MKT #6 / 174150", city:"Harriman", address:"1705 Morgan County Highway, Harriman, TN 37748", coverage:1, frequency:1, occm:"LV"},
+  {name:"WEIGELS #71 / 175626", city:"Knoxville", address:"10625 Hardin Valley Road, Knoxville, TN 37932", coverage:3, frequency:4, occm:"SV"},
+  {name:"SMARTSERV #2 / 211388", city:"Clinton", address:"779 North Main Street, Clinton, TN 37716", coverage:1, frequency:1, occm:"LV"},
+  {name:"WEIGEL'S #74 / 267446", city:"Knoxville", address:"1405 Lovell Road, Knoxville, TN 37932", coverage:3, frequency:4, occm:"SV"},
+  {name:"CLINTON HIGHWAY SHELL / 286801", city:"Knoxville", address:"6730 Clinton Highway, Knoxville, TN 37912", coverage:1, frequency:1, occm:"LV"},
+  {name:"EXPRESS MARKET & DELI / 287926", city:"Huntsville", address:"1128 Howard Baker Highway, Huntsville, TN 37756", coverage:2, frequency:2, occm:"NV"},
+  {name:"POWELL SHELL / 329668", city:"Powell", address:"7135 Clinton Highway, Powell, TN 37849", coverage:1, frequency:1, occm:"LV"},
+  {name:"TIGER FOOD MART / 316461", city:"Sunbright", address:"8110 Morgan County Highway, Sunbright, TN 37872", coverage:2, frequency:2, occm:"NV"},
+  {name:"J&C MARKET / 316590", city:"Oak Ridge", address:"99 East Tennessee Avenue, Oak Ridge, TN 37830", coverage:2, frequency:3, occm:"HV"},
+  {name:"BREAD BOX #3471 / 510238", city:"Oak Ridge", address:"680 Emory Valley Road, Oak Ridge, TN 37830", coverage:2, frequency:2, occm:"NV"},
+  {name:"BREAD BOX #3474 / 510260", city:"Knoxville", address:"1606 Lovell Road, Knoxville, TN 37932", coverage:2, frequency:2, occm:"NV"},
+  {name:"RBS INC. MARATHON / 512295", city:"Clinton", address:"1060 Edgemoor Road, Clinton, TN 37716", coverage:2, frequency:2, occm:"NV"},
+  {name:"WEIGEL'S #79 / 966663", city:"Oak Ridge", address:"417 South Illinois Avenue, Oak Ridge, TN 37830", coverage:3, frequency:4, occm:"SV"},
+  {name:"GROVE MARKET / 290463", city:"Oak Ridge", address:"133 Randolph Road, Oak Ridge, TN 37830", coverage:1, frequency:1, occm:"LV"},
+  {name:"LEE'S FOOD MART # 26 / A83249", city:"Huntsville", address:"6778 Howard Baker Highway, Huntsville, TN 37756", coverage:1, frequency:1, occm:"LV"},
+  {name:"27 QUICKSTOP / A30309", city:"Wartburg", address:"3911 Morgan County Highway, Wartburg, TN 37887", coverage:1, frequency:1, occm:"LV"},
+  {name:"MIDDLEBROOK LIQUOR STORE / A31015", city:"Knoxville", address:"7431 Middlebrook Pike, Knoxville, TN 37909", coverage:1, frequency:1, occm:"LV"},
+  {name:"MACK'S DISCOUNT TOBACCO & FOOD MART / AB4750", city:"Clinton", address:"1974 Oak Ridge Highway, Clinton, TN 37716", coverage:2, frequency:3, occm:"HV"},
+  {name:"SPEEDWAY #45926 / A36740", city:"Knoxville", address:"617 Lovell Road, Knoxville, TN 37932", coverage:2, frequency:3, occm:"HV"},
+  {name:"COALFIELD MARATHON / A25759", city:"Oliver Springs", address:"6109 Knoxville Highway, Oliver Springs, TN 37840", coverage:2, frequency:2, occm:"NV"},
+  {name:"SHELL / A25819", city:"Knoxville", address:"5328 Pleasant Ridge Road, Knoxville, TN 37912", coverage:2, frequency:2, occm:"NV"},
+  {name:"WEIGEL'S #82 / A44142", city:"Powell", address:"2340 Clinton Highway, Powell, TN 37849", coverage:3, frequency:4, occm:"SV"},
+  {name:"KARNS FOOD MART / A52109", city:"Knoxville", address:"7551 Oak Ridge Highway, Knoxville, TN 37931", coverage:2, frequency:2, occm:"NV"},
+  {name:"SMOKER FRIENDLY #1 / B03795", city:"Oliver Springs", address:"321 East Tri County Boulevard, Oliver Springs, TN 37840", coverage:3, frequency:4, occm:"SV"},
+  {name:"SMOKER FRIENDLY #4 / B03798", city:"Clinton", address:"933 North Charles G Seivers Boulevard, Clinton, TN 37716", coverage:3, frequency:4, occm:"SV"},
+  {name:"SMOKER FRIENDLY #2 / B03809", city:"Oliver Springs", address:"966 East Tri County Boulevard, Oliver Springs, TN 37840", coverage:2, frequency:3, occm:"HV"},
+  {name:"SMOKER FRIENDLY #3 / B03812", city:"Wartburg", address:"306 Watertank Hill Road, Wartburg, TN 37887", coverage:3, frequency:4, occm:"SV"},
+  {name:"MURPHY USA #7661 / B07418", city:"Knoxville", address:"6783 Clinton Highway, Knoxville, TN 37912", coverage:2, frequency:3, occm:"HV"},
+  {name:"PILOT TRAVEL #1577 / B12375", city:"Pioneer", address:"106 Comfort Lane, Pioneer, TN 37847", coverage:2, frequency:3, occm:"HV"},
+  {name:"WAL MART NB WIM 3959 / B19836", city:"Knoxville", address:"3120 McKamey Road, Knoxville, TN 37921", coverage:2, frequency:2, occm:"NV"},
+  {name:"EZ STOP #30 / B21402", city:"Powell", address:"7323 Clinton Highway, Powell, TN 37849", coverage:2, frequency:3, occm:"HV"},
+  {name:"Turnpike Liquor Store / B24957", city:"Oak Ridge", address:"331 Oak Ridge Turnpike, Oak Ridge, TN 37830", coverage:1, frequency:1, occm:"LV"},
+  {name:"RACEWAY #6759 / B30476", city:"Knoxville", address:"9002 Oak Ridge Highway, Knoxville, TN 37931", coverage:2, frequency:2, occm:"NV"},
+  {name:"ONEIDA Food Mart / B33289", city:"Oneida", address:"18360 Alberta Street, Oneida, TN 37841", coverage:2, frequency:2, occm:"NV"},
+  {name:"CHILL STOP MARKET / B34934", city:"Oak Ridge", address:"1000 Oak Ridge Turnpike, Oak Ridge, TN 37830", coverage:1, frequency:1, occm:"LV"},
+  {name:"SPEEDWAY #45900 / B35325", city:"Clinton", address:"2148 North Charles G Seivers Boulevard, Clinton, TN 37716", coverage:2, frequency:3, occm:"HV"},
+  {name:"PRICELESS FOODS #44 / B39220", city:"Oak Ridge", address:"691 Emory Valley Road, Oak Ridge, TN 37830", coverage:1, frequency:1, occm:"LV"},
+  {name:"PETROS MARATHON / B42460", city:"Oliver Springs", address:"4250 Knoxville Highway, Oliver Springs, TN 37840", coverage:2, frequency:2, occm:"NV"},
+  {name:"WEIGEL'S #89 / B42582", city:"Powell", address:"7565 Clinton Highway, Powell, TN 37849", coverage:3, frequency:4, occm:"SV"},
+  {name:"WESTERN TOBACCO AND BEER / B44517", city:"Knoxville", address:"5746 Western Avenue, Knoxville, TN 37921", coverage:2, frequency:2, occm:"NV"},
+  {name:"JB WINE & SPIRITS / B54832", city:"Oak Ridge", address:"202 South Illinois Avenue, Oak Ridge, TN 37830", coverage:1, frequency:1, occm:"LV"},
+  {name:"Main Stop / B55032", city:"Wartburg", address:"1189 Main Street, Wartburg, TN 37887", coverage:2, frequency:2, occm:"NV"},
+  {name:"KENJO MARKET #50 / B62626", city:"Oliver Springs", address:"557 East Tri County Boulevard, Oliver Springs, TN 37840", coverage:2, frequency:2, occm:"NV"},
+  {name:"HEISKELL MARKET AND DELI / B65124", city:"Heiskell", address:"9443 Heiskell Road, Heiskell, TN 37754", coverage:1, frequency:1, occm:"LV"},
+  {name:"NEIGHBORHOOD MARKET / B69443", city:"Oak Ridge", address:"400 South Illinois Avenue, Oak Ridge, TN 37830", coverage:2, frequency:2, occm:"NV"},
+  {name:"DASH N' GO / B71351", city:"Knoxville", address:"10636 Hardin Valley Road, Knoxville, TN 37932", coverage:2, frequency:2, occm:"NV"},
+  {name:"HOUCHENS IGA #41 / B75758", city:"Wartburg", address:"1014 Main Street, Wartburg, TN 37887", coverage:1, frequency:1, occm:"LV"},
+  {name:"ROCKY TOP MARKETS #938 / B80980", city:"Clinton", address:"950 North Charles G Seivers Boulevard, Clinton, TN 37716", coverage:2, frequency:2, occm:"NV"},
+  {name:"ROCKY TOP MARKETS #934 / B80984", city:"Knoxville", address:"2064 Castaic Lane & PELL, Knoxville, TN 37932", coverage:2, frequency:3, occm:"HV"},
+  {name:"ROCKY TOP MARKETS #903 / B80989", city:"Oak Ridge", address:"1190 Oak Ridge Turnpike, Oak Ridge, TN 37830", coverage:2, frequency:2, occm:"NV"},
+  {name:"ROCKY TOP MARKETS #905 / B80994", city:"Oak Ridge", address:"20 Jefferson Avenue, Oak Ridge, TN 37830", coverage:2, frequency:2, occm:"NV"},
+  {name:"ROCKY TOP MARKETS / B87528", city:"Wartburg", address:"520 Main Street, Wartburg, TN 37887", coverage:2, frequency:2, occm:"NV"},
+  {name:"Smoking Joe Tobacco / B87834", city:"Oak Ridge", address:"122 East Division Road, Oak Ridge, TN 37830", coverage:2, frequency:3, occm:"HV"},
+  {name:"Ian's Market #73 / B99057", city:"Knoxville", address:"7154 Oak Ridge Highway, Knoxville, TN 37931", coverage:2, frequency:2, occm:"NV"},
+  {name:"CASEY'S #4207 / BB5550", city:"Knoxville", address:"421 North Cedar Bluff Road, Knoxville, TN 37923", coverage:2, frequency:3, occm:"HV"},
+  {name:"CASEY'S #4209 / BB6111", city:"Knoxville", address:"6804 Clinton Highway, Knoxville, TN 37921", coverage:2, frequency:2, occm:"NV"},
+  {name:"CASEY'S #4215 / BB6618", city:"Knoxville", address:"5800 Western Avenue, Knoxville, TN 37921", coverage:2, frequency:2, occm:"NV"},
+  {name:"CASEY'S #4214 / BB6958", city:"Knoxville", address:"8541 Middlebrook Pike, Knoxville, TN 37923", coverage:3, frequency:4, occm:"SV"},
+  {name:"Clinch Market & Deli / C03701", city:"Clinton", address:"185 Clinch Avenue, Clinton, TN 37716", coverage:2, frequency:2, occm:"NV"},
+  {name:"ONE STOP MARKET / C06503", city:"Clinton", address:"463 North Main Street, Clinton, TN 37716", coverage:2, frequency:2, occm:"NV"},
+  {name:"POPPA'S QUIK STOP #12 / C06950", city:"Huntsville", address:"8944 Baker Highway, Huntsville, TN 37756", coverage:2, frequency:3, occm:"HV"},
+  {name:"Oak Ridge Vape & Smoke / C07451", city:"Oak Ridge", address:"21 Jefferson Avenue, Oak Ridge, TN 37830", coverage:2, frequency:3, occm:"HV"},
+  {name:"ONEIDA FOODMART INC. / C11620", city:"Oneida", address:"3355 Coopertown Road, Oneida, TN 37841", coverage:1, frequency:1, occm:"LV"},
+  {name:"Ians Market 94 / C12381", city:"Powell", address:"601 Edgemoor Road, Powell, TN 37849", coverage:2, frequency:2, occm:"NV"},
+  {name:"Sam's Market / C14921", city:"Oliver Springs", address:"1304 East Tri County Boulevard, Oliver Springs, TN 37840", coverage:1, frequency:1, occm:"LV"},
+  {name:"WEIGEL'S #104 / C18773", city:"Oak Ridge", address:"118 Union Valley Road, Oak Ridge, TN 37830", coverage:3, frequency:4, occm:"SV"},
+  {name:"DOWNTOWN MARATHON / C23741", city:"Oliver Springs", address:"704 Main Street, Oliver Springs, TN 37840", coverage:2, frequency:2, occm:"NV"},
+  {name:"Wartburg Discount Tobacco & Vape / C24972", city:"Wartburg", address:"2470 Morgan County Highway, Wartburg, TN 37887", coverage:1, frequency:1, occm:"LV"},
+  {name:"EXXON LEES FOOD MART / C25172", city:"Knoxville", address:"8929 Oak Ridge Highway, Knoxville, TN 37931", coverage:1, frequency:1, occm:"LV"},
+  {name:"A TO Z MARKET / C25384", city:"Oliver Springs", address:"1236 East Tri County Boulevard, Oliver Springs, TN 37840", coverage:1, frequency:1, occm:"LV"},
+  {name:"Eagle Smoke Shop / C26278", city:"Clinton", address:"1112 North Charles G Seivers Boulevard, Clinton, TN 37716", coverage:1, frequency:1, occm:"LV"},
+  {name:"1 Eleven Vape and Smoke / C26629", city:"Powell", address:"7217 Clinton Highway ste c, Powell, TN 37849", coverage:1, frequency:1, occm:"LV"},
+  {name:"CASEY'S #4293 / C31000", city:"Knoxville", address:"2835 Schaad Road, Knoxville, TN 37921", coverage:3, frequency:4, occm:"SV"},
+  {name:"Galaxy E Smoke #5 / C33641", city:"Clinton", address:"926 North Charles G Seivers Boulevard, Clinton, TN 37716", coverage:1, frequency:1, occm:"LV"},
+  {name:"Choice Tobacco And Beer / C35852", city:"Knoxville", address:"6663 Oak Ridge Highway, Knoxville, TN 37931", coverage:1, frequency:1, occm:"LV"},
+  {name:"GASMART / C36651", city:"Oak Ridge", address:"798 Oak Ridge Turnpike, Oak Ridge, TN 37830", coverage:1, frequency:1, occm:"LV"},
+  {name:"IN-N-OUT MARKET #2 / C44063", city:"Knoxville", address:"7501 Middlebrook Pike, Knoxville, TN 37909", coverage:2, frequency:2, occm:"NV"},
+  {name:"QUICK STOP FOODMART / C44459", city:"Oak Ridge", address:"30 Jefferson Avenue, Oak Ridge, TN 37830", coverage:1, frequency:1, occm:"LV"},
+  {name:"Total Liquor and Wine / C47565", city:"Oak Ridge", address:"2079 Oak Ridge Turnpike, Oak Ridge, TN 37830", coverage:1, frequency:1, occm:"LV"},
+  {name:"Kwik Stop Food Mart / C52854", city:"Oak Ridge", address:"98 Arkansas Avenue, Oak Ridge, TN 37830", coverage:1, frequency:1, occm:"LV"},
+  {name:"C & G Market / C53772", city:"Oak Ridge", address:"692 Emory Valley Road, Oak Ridge, TN 37830", coverage:2, frequency:2, occm:"NV"},
+  {name:"Choice Smoke Shop / C55202", city:"Knoxville", address:"9627 Countryside Center Lane, Knoxville, TN 37931", coverage:1, frequency:1, occm:"LV"},
+  {name:"Karns Market / C57195", city:"Knoxville", address:"6335 West Emory Road, Knoxville, TN 37931", coverage:1, frequency:1, occm:"LV"},
+  {name:"Western Liquor & Wine / C60221", city:"Knoxville", address:"6050 Western Avenue, Knoxville, TN 37921", coverage:1, frequency:1, occm:"LV"},
+  {name:"Poppa's Liquor / C61060", city:"Oneida", address:"19850 Alberta Street Unit 104, Oneida, TN 37841", coverage:2, frequency:2, occm:"NV"},
+  {name:"CASEY'S #4634 / C61317", city:"Oneida", address:"18375 Alberta Street, Oneida, TN 37841", coverage:2, frequency:2, occm:"NV"},
+  {name:"Powell Smoke Shop / C64285", city:"Powell", address:"7603 Clinton Highway ste 1, Powell, TN 37849", coverage:3, frequency:4, occm:"SV"},
+  {name:"Corner Market / C65242", city:"Knoxville", address:"7325 Middlebrook Pike, Knoxville, TN 37909", coverage:2, frequency:2, occm:"NV"},
+  {name:"Quik Mart / C65752", city:"Oak Ridge", address:"200 South Illinois Avenue, Oak Ridge, TN 37830", coverage:2, frequency:2, occm:"NV"},
+  {name:"Powell Tobacco & Beer / C66704", city:"Powell", address:"2305 West Emory Road, Powell, TN 37849", coverage:2, frequency:2, occm:"NV"},
+  {name:"Orbit Express #4 / C68094", city:"Powell", address:"2116 West Emory Road, Powell, TN 37849", coverage:2, frequency:2, occm:"NV"},
+  {name:"CEDAR CORNER MARKET / C79169", city:"Knoxville", address:"9133 Executive Park Drive, Knoxville, TN 37923", coverage:1, frequency:1, occm:"LV"}
+];
+
+let data = JSON.parse(localStorage.getItem('routeData') || '{}');
+let lastAction = null;
+let plannedRoute = null;
+let cyclePlan = null;
+let selectedDayStores = null;
+
+function getStoreData(name) {
+  if (!data[name]) data[name] = { visits: 0, lastVisit: null };
+  return data[name];
+}
+
+function getRemaining(store) {
+  const d = getStoreData(store.name);
+  const freqLeft = Math.max(0, store.frequency - d.visits);
+  const covLeft = Math.max(0, store.coverage - d.visits);
+  return { freqLeft, covLeft, totalLeft: freqLeft };
+}
+
+function logVisit(name) {
+  const s = getStoreData(name);
+  lastAction = { name, prevVisits: s.visits, prevDate: s.lastVisit };
+  s.visits++;
+  s.lastVisit = new Date().toLocaleDateString();
+  localStorage.setItem('routeData', JSON.stringify(data));
+  document.getElementById('undoBtn').style.display = 'block';
+  render();
+}
+
+function undoLast() {
+  if (!lastAction) return;
+  const s = getStoreData(lastAction.name);
+  s.visits = lastAction.prevVisits;
+  s.lastVisit = lastAction.prevDate;
+  localStorage.setItem('routeData', JSON.stringify(data));
+  lastAction = null;
+  document.getElementById('undoBtn').style.display = 'none';
+  render();
+}
+
+function openRoute(stops) {
+  if (!stops || stops.length === 0) return alert('No stores for this route.');
+  const addresses = stops.slice(0, 9).map(s => encodeURIComponent(s.address));
+  window.open(`https://www.google.com/maps/dir/${addresses.join('/')}`, '_blank');
+}
+
+function getPrioritizedStores() {
+  return stores
+    .map(s => ({ ...s, ...getRemaining(s) }))
+    .filter(s => s.totalLeft > 0)
+    .sort((a, b) => {
+      if (b.covLeft !== a.covLeft) return b.covLeft - a.covLeft;
+      if (b.freqLeft !== a.freqLeft) return b.freqLeft - a.freqLeft;
+      return a.city.localeCompare(b.city);
+    });
+}
+
+function planToday() {
+  const needing = getPrioritizedStores();
+  plannedRoute = needing.slice(0, 9);
+  if (!plannedRoute.length) return alert('All frequency targets are met!');
+  cyclePlan = null;
+  selectedDayStores = null;
+  document.getElementById('clearPlanBtn').style.display = 'block';
+  document.getElementById('routeBtn').style.display = 'block';
+  document.getElementById('cycleView').style.display = 'none';
+  document.getElementById('replanBtn').style.display = 'none';
+  render();
+}
+
+function generateCyclePlan() {
+  const needing = getPrioritizedStores();
+  if (!needing.length) return alert('All frequency targets are already met!');
+
+  const schedule = [];
+  let remaining = [...needing];
+  const startDate = new Date(2026, 0, 5); // Monday Jan 5
+  const maxDays = 8 * 5;
+
+  for (let dayNum = 0; dayNum < maxDays && remaining.length; dayNum++) {
+    const date = new Date(startDate);
+    date.setDate(startDate.getDate() + Math.floor(dayNum / 5) * 7 + (dayNum % 5));
+
+    // Prefer same-city clusters
+    const cityGroups = {};
+    remaining.forEach(s => {
+      if (!cityGroups[s.city]) cityGroups[s.city] = [];
+      cityGroups[s.city].push(s);
+    });
+    const bestCity = Object.keys(cityGroups).sort((a, b) => cityGroups[b].length - cityGroups[a].length)[0];
+    const pool = cityGroups[bestCity] || remaining;
+
+    const dayStores = pool.slice(0, 9);
+    remaining = remaining.filter(s => !dayStores.includes(s));
+
+    schedule.push({ date, stores: dayStores, light: [1, 3, 5].includes(date.getDay()) });
+  }
+
+  cyclePlan = schedule;
+  plannedRoute = null;
+  selectedDayStores = null;
+  document.getElementById('cycleView').style.display = 'block';
+  document.getElementById('clearPlanBtn').style.display = 'block';
+  document.getElementById('replanBtn').style.display = 'block';
+  document.getElementById('routeBtn').style.display = 'none';
+  document.getElementById('routeVisual').style.display = 'none';
+  render();
+}
+
+function showDayStores(dayStores) {
+  selectedDayStores = dayStores;
+  plannedRoute = null;
+  document.getElementById('routeBtn').style.display = 'block';
+  render();
+}
+
+function clearPlan() {
+  plannedRoute = null;
+  cyclePlan = null;
+  selectedDayStores = null;
+  document.getElementById('clearPlanBtn').style.display = 'none';
+  document.getElementById('routeBtn').style.display = 'none';
+  document.getElementById('replanBtn').style.display = 'none';
+  document.getElementById('routeVisual').style.display = 'none';
+  document.getElementById('cycleView').style.display = 'none';
+  render();
+}
+
+function render() {
+  const cityFilter = document.getElementById('cityFilter').value;
+  const needsOnly = document.getElementById('needsOnly').checked;
+  const list = document.getElementById('storeList');
+  const visual = document.getElementById('routeVisual');
+  const cycleEl = document.getElementById('cycleView');
+  list.innerHTML = '';
+  visual.innerHTML = '';
+  visual.style.display = 'none';
+
+  const cities = [...new Set(stores.map(s => s.city))].sort();
+  const select = document.getElementById('cityFilter');
+  if (select.options.length === 1) {
+    cities.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c;
+      opt.textContent = c;
+      select.appendChild(opt);
+    });
+  }
+
+  let needingCount = 0;
+  let totalFreqLeft = 0;
+  stores.forEach(s => {
+    const r = getRemaining(s);
+    if (r.totalLeft > 0) needingCount++;
+    totalFreqLeft += r.totalLeft;
+  });
+
+  let displayStores = [];
+
+  if (selectedDayStores) {
+    displayStores = selectedDayStores.map(s => ({ ...s, ...getRemaining(s), data: getStoreData(s.name) }));
+    visual.style.display = 'block';
+    visual.innerHTML = `<div class="route-header">Selected Day’s Stores</div>`;
+  } else if (plannedRoute) {
+    displayStores = plannedRoute.map(s => ({ ...s, ...getRemaining(s), data: getStoreData(s.name) }));
+    visual.style.display = 'block';
+    visual.innerHTML = `
+      <div class="route-header">Today’s Optimized Route</div>
+      <div>START → ${plannedRoute[0].name}</div>
+      ${plannedRoute.map((s, i) => `<div>${i + 1}. ${s.name} (${s.city})</div>`).join('')}
+      <div>END → ${plannedRoute[plannedRoute.length - 1].name}</div>
+    `;
+  } else if (!cyclePlan) {
+    displayStores = stores
+      .map(s => ({ ...s, ...getRemaining(s), data: getStoreData(s.name) }))
+      .sort((a, b) => b.totalLeft - a.totalLeft || a.city.localeCompare(b.city));
+  }
+
+  if (cyclePlan && !selectedDayStores) {
+    cycleEl.style.display = 'block';
+    let html = '<div class="route-header">8-Week Optimized Plan</div><div class="calendar">';
+    html += '<div class="cal-header">Mon</div><div class="cal-header">Tue</div><div class="cal-header">Wed</div><div class="cal-header">Thu</div><div class="cal-header">Fri</div><div class="cal-header"></div><div class="cal-header"></div>';
+
+    const start = new Date(2026, 0, 5);
+    for (let week = 0; week < 8; week++) {
+      html += `<div class="week-label">Week ${week + 1}</div>`;
+      for (let dow = 1; dow <= 7; dow++) {
+        const dayDate = new Date(start);
+        dayDate.setDate(start.getDate() + week * 7 + (dow - 1));
+        const match = cyclePlan.find(p => p.date.toDateString() === dayDate.toDateString());
+        if (dow > 5) {
+          html += `<div class="cal-day empty"></div>`;
+        } else if (match) {
+          html += `<div class="cal-day has-stores" onclick='showDayStores(${JSON.stringify(match.stores)})'>
+            <div class="cal-date">${dayDate.getDate()}</div>
+            <div class="cal-count">${match.stores.length}</div>
+          </div>`;
+        } else {
+          html += `<div class="cal-day"><div class="cal-date">${dayDate.getDate()}</div></div>`;
+        }
+      }
+    }
+    html += '</div>';
+    cycleEl.innerHTML = html;
+  } else if (!selectedDayStores) {
+    cycleEl.style.display = 'none';
+  }
+
+  if (!cyclePlan || selectedDayStores || plannedRoute) {
+    displayStores.forEach(store => {
+      if (!plannedRoute && !selectedDayStores) {
+        if (cityFilter !== 'all' && store.city !== cityFilter) return;
+        if (needsOnly && store.totalLeft === 0) return;
+      }
+      const div = document.createElement('div');
+      div.className = 'store ' + (store.totalLeft > 0 ? 'needs' : 'good');
+      const last = store.data.lastVisit ? `Last: ${store.data.lastVisit}` : 'Never visited';
+      div.innerHTML = `
+        <div class="store-header">
+          <div class="store-name">${store.name}</div>
+          <button class="btn-visit" onclick="logVisit('${store.name.replace(/'/g, "\\'")}')">Visited</button>
+        </div>
+        <div class="meta">${store.city} • ${store.address.split(',')[0]}</div>
+        <div class="meta">${last}</div>
+        <div class="progress">
+          Visits: ${store.data.visits} / ${store.frequency}
+          ${store.totalLeft > 0 ? `<strong>(${store.totalLeft} left)</strong>` : ' ✓'}
+          ${store.covLeft > 0 ? ` • Coverage still needs ${store.covLeft}` : ''}
+        </div>
+      `;
+      list.appendChild(div);
+    });
+  }
+
+  document.getElementById('summary').textContent =
+    `${needingCount} stores still need visits • ${totalFreqLeft} frequency visits remaining`;
+}
+
+document.getElementById('cityFilter').addEventListener('change', () => { if (!plannedRoute && !cyclePlan && !selectedDayStores) render(); });
+document.getElementById('needsOnly').addEventListener('change', () => { if (!plannedRoute && !cyclePlan && !selectedDayStores) render(); });
+document.getElementById('planBtn').addEventListener('click', planToday);
+document.getElementById('planCycleBtn').addEventListener('click', generateCyclePlan);
+document.getElementById('replanBtn').addEventListener('click', generateCyclePlan);
+document.getElementById('clearPlanBtn').addEventListener('click', clearPlan);
+document.getElementById('routeBtn').addEventListener('click', () => openRoute(selectedDayStores || plannedRoute));
+document.getElementById('undoBtn').addEventListener('click', undoLast);
+
+render();

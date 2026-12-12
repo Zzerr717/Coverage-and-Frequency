@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Route Helper – Powell TN</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Route Helper</h1>
+    <p>January – February Cycle</p>
+    <div id="summary"></div>
+  </header>
+
+  <div class="controls">
+    <select id="cityFilter">
+      <option value="all">All Cities</option>
+    </select>
+    <label>
+      <input type="checkbox" id="needsOnly" checked> Show only stores needing visits
+    </label>
+    <button id="planBtn">Plan Today’s Route</button>
+    <button id="planCycleBtn">Generate 8-Week Plan</button>
+    <button id="replanBtn" style="display:none;">Re-optimize Remaining Days</button>
+    <button id="clearPlanBtn" style="display:none;">Clear Plan</button>
+    <button id="routeBtn" style="display:none;">Open Route in Maps</button>
+    <button id="undoBtn" style="display:none;">Undo Last Visit</button>
+  </div>
+
+  <div id="citySummary"></div>
+  <div id="routeVisual" style="display:none;"></div>
+  <div id="cycleView" style="display:none;"></div>
+  <div id="storeList"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

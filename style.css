@@ -1,0 +1,142 @@
+:root {
+  --bg: #0d1117;
+  --card: #161b22;
+  --border: #30363d;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --accent: #58a6ff;
+  --green: #3fb950;
+  --red: #f85149;
+  --orange: #d29922;
+  --purple: #8957e5;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  margin: 0;
+  padding: 16px;
+  max-width: 680px;
+  margin: auto;
+  line-height: 1.5;
+}
+
+header { text-align: center; margin-bottom: 20px; }
+h1 { margin: 0; color: var(--accent); font-size: 1.6rem; }
+header p { margin: 4px 0; color: var(--muted); }
+
+.controls {
+  background: var(--card);
+  padding: 14px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+select, button {
+  font-size: 1rem;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #21262d;
+  color: var(--text);
+  cursor: pointer;
+}
+
+button:hover { filter: brightness(1.1); }
+#planBtn { background: #1f6feb; }
+#planCycleBtn { background: var(--purple); }
+#replanBtn { background: var(--orange); color: #000; }
+#undoBtn { background: #6e7681; }
+
+.store {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+.store.needs { border-left: 4px solid var(--red); }
+.store.good { border-left: 4px solid var(--green); }
+
+.store-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.store-name { font-weight: 600; font-size: 1.05rem; }
+.meta { color: var(--muted); font-size: 0.9rem; margin: 4px 0; }
+.progress { margin-top: 6px; font-size: 0.95rem; }
+
+.btn-visit {
+  background: var(--green);
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+#summary, #citySummary {
+  font-size: 0.95rem;
+  margin: 6px 0;
+  text-align: center;
+}
+#citySummary { color: var(--accent); font-weight: 500; }
+
+#routeVisual, #cycleView {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.route-header {
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 10px;
+  font-size: 1.1rem;
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+}
+.cal-header {
+  text-align: center;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.8rem;
+  padding-bottom: 4px;
+}
+.cal-day {
+  background: #21262d;
+  border-radius: 8px;
+  padding: 8px 4px;
+  text-align: center;
+  min-height: 68px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: background 0.15s;
+}
+.cal-day:hover { background: #30363d; }
+.cal-day.empty { background: transparent; cursor: default; }
+.cal-day.has-stores { border: 1px solid var(--accent); }
+.cal-day.light { border-color: var(--orange); }
+.cal-date { font-weight: 700; margin-bottom: 2px; }
+.cal-count { color: var(--green); font-size: 0.8rem; }
+.week-label {
+  grid-column: 1 / -1;
+  font-weight: 700;
+  color: var(--accent);
+  margin-top: 10px;
+  font-size: 0.95rem;
+}
