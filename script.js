@@ -283,7 +283,7 @@ function showDayStores(index) {
   selectedDayStores = cyclePlan[index].stores;
   plannedRoute = null;
   document.getElementById('routeBtn').style.display = 'block';
-  render();
+  render(index);
 }
 
 function clearPlan() {
@@ -298,7 +298,7 @@ function clearPlan() {
   render();
 }
 
-function render() {
+function render(selectedIndex = null) {
   const cityFilter = document.getElementById('cityFilter').value;
   const needsOnly = document.getElementById('needsOnly').checked;
   const list = document.getElementById('storeList');
@@ -348,7 +348,7 @@ function render() {
       .sort((a, b) => b.totalLeft - a.totalLeft || a.city.localeCompare(b.city));
   }
 
-  if (cyclePlan && !selectedDayStores) {
+  if (cyclePlan) {
     cycleEl.style.display = 'block';
     let html = '<div class="route-header">8-Week Optimized Plan (starts Mon Jan 4, 2027)</div><div class="calendar">';
     html += '<div class="cal-header">Mon</div><div class="cal-header">Tue</div><div class="cal-header">Wed</div><div class="cal-header">Thu</div><div class="cal-header">Fri</div><div class="cal-header"></div><div class="cal-header"></div>';
@@ -363,7 +363,8 @@ function render() {
         if (dow > 5) {
           html += `<div class="cal-day empty"></div>`;
         } else if (planIndex < cyclePlan.length && cyclePlan[planIndex].date.toDateString() === dayDate.toDateString()) {
-          html += `<div class="cal-day has-stores" onclick="showDayStores(${planIndex})">
+          const isSelected = selectedIndex === planIndex ? 'selected' : '';
+          html += `<div class="cal-day has-stores ${isSelected}" onclick="showDayStores(${planIndex})">
             <div class="cal-date">${dayDate.getDate()}</div>
             <div class="cal-count">${cyclePlan[planIndex].stores.length}</div>
           </div>`;
@@ -375,7 +376,7 @@ function render() {
     }
     html += '</div>';
     cycleEl.innerHTML = html;
-  } else if (!selectedDayStores) {
+  } else {
     cycleEl.style.display = 'none';
   }
 

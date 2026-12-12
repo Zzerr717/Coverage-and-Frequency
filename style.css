@@ -130,6 +130,14 @@ button:hover { filter: brightness(1.1); }
 .cal-day:hover { background: #30363d; }
 .cal-day.empty { background: transparent; cursor: default; }
 .cal-day.has-stores { border: 1px solid var(--accent); }
+.cal-day.selected {
+  background: #1f6feb;
+  color: white;
+  border-color: #58a6ff;
+}
+.cal-day.selected .cal-count {
+  color: white;
+}
 .cal-date { font-weight: 700; margin-bottom: 2px; }
 .cal-count { color: var(--green); font-size: 0.8rem; }
 .week-label {
