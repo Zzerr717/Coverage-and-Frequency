@@ -147,3 +147,88 @@ button:hover { filter: brightness(1.1); }
   margin-top: 10px;
   font-size: 0.95rem;
 }
+/* Cycle progress summary + export */
+#exportBtn { background: #238636; color: white; }
+
+#cycleProgress {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.cycle-progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.cycle-progress-head .route-header { margin-bottom: 0; }
+.btn-small {
+  font-size: 0.85rem;
+  padding: 6px 10px;
+}
+.cycle-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+.cycle-stat {
+  background: #21262d;
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-align: center;
+}
+.cycle-stat .stat-value { font-weight: 700; font-size: 1.15rem; }
+.cycle-stat .stat-label { color: var(--muted); font-size: 0.8rem; }
+.cycle-stat.behind .stat-value { color: var(--red); }
+.cycle-stat.good .stat-value { color: var(--green); }
+
+.progress-bar {
+  background: #21262d;
+  border-radius: 6px;
+  height: 10px;
+  overflow: hidden;
+  margin: 8px 0 4px;
+}
+.progress-fill { background: var(--green); height: 100%; }
+.progress-caption { color: var(--muted); font-size: 0.85rem; }
+
+.behind-note {
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin-top: 8px;
+}
+.behind-list { margin: 8px 0 0; padding-left: 18px; font-size: 0.9rem; }
+.behind-list li { margin: 2px 0; }
+.behind-list .behind-flag { color: var(--red); font-weight: 600; }
+
+.progress-table-wrap { overflow-x: auto; margin-top: 12px; }
+.progress-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.progress-table th, .progress-table td {
+  text-align: left;
+  padding: 6px 6px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.progress-table th { color: var(--muted); font-weight: 600; }
+.progress-table td.num, .progress-table th.num { text-align: right; }
+.progress-table tr.row-behind td { background: rgba(248, 81, 73, 0.08); }
+.progress-table .sub { color: var(--muted); font-size: 0.78rem; }
+
+.status-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.status-badge.complete { background: rgba(63, 185, 80, 0.18); color: var(--green); }
+.status-badge.on-track { background: rgba(88, 166, 255, 0.18); color: var(--accent); }
+.status-badge.behind { background: rgba(248, 81, 73, 0.2); color: var(--red); }

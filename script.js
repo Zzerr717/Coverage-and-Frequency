@@ -200,6 +200,8 @@ function logVisit(name) {
   lastAction = { name, prevVisits: s.visits, prevDate: s.lastVisit };
   s.visits++;
   s.lastVisit = new Date().toLocaleDateString();
+  if (!Array.isArray(s.visitHistory)) s.visitHistory = [];
+  s.visitHistory.push(new Date().toISOString());
   localStorage.setItem('routeData', JSON.stringify(data));
   document.getElementById('undoBtn').style.display = 'block';
   render();
@@ -210,6 +212,7 @@ function undoLast() {
   const s = getStoreData(lastAction.name);
   s.visits = lastAction.prevVisits;
   s.lastVisit = lastAction.prevDate;
+  if (Array.isArray(s.visitHistory) && s.visitHistory.length) s.visitHistory.pop();
   localStorage.setItem('routeData', JSON.stringify(data));
   lastAction = null;
   document.getElementById('undoBtn').style.display = 'none';
@@ -296,6 +299,241 @@ function clearPlan() {
   document.getElementById('routeVisual').style.display = 'none';
   document.getElementById('cycleView').style.display = 'none';
   render();
+}
+
+// ---- Cycle progress + export ----------------------------------------------
+// The app has no stored cycle start/end dates: the header labels the cycle
+// "January – February" and the 8-week plan starts Mon Jan 4, 2027. The cycle
+// window used for pacing is Jan 1 – Feb 28, 2027 (end exclusive Mar 1, 2027),
+// in local time.
+const CYCLE_INFO = {
+  label: 'January – February Cycle',
+  start: new Date(2027, 0, 1),
+  end: new Date(2027, 2, 1)
+};
+let cycleProgressOpen = false;
+
+function toLocalISODate(d) {
+  const pad = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+
+function getCycleTiming(now = new Date()) {
+  const start = CYCLE_INFO.start.getTime();
+  const end = CYCLE_INFO.end.getTime();
+  const totalDays = Math.round((end - start) / 86400000);
+  const elapsed = Math.min(1, Math.max(0, (now.getTime() - start) / (end - start)));
+  const phase = now.getTime() < start ? 'before' : (now.getTime() >= end ? 'after' : 'during');
+  const dayOfCycle = phase === 'during'
+    ? Math.floor((now.getTime() - start) / 86400000) + 1
+    : (phase === 'before' ? 0 : totalDays);
+  return { elapsed, phase, totalDays, dayOfCycle };
+}
+
+// Pace rule: required visits are spread evenly across the cycle, so visit k of
+// a store needing F visits is due by the end of its slice (at fraction k / F of
+// the cycle). Visits due by now = floor(F * elapsed fraction). A store is
+// "behind" when it has logged fewer visits than are due by now.
+function visitsDueByNow(frequency, elapsed) {
+  return Math.min(frequency, Math.floor(frequency * elapsed + 1e-9));
+}
+
+function computeCycleProgress(now = new Date()) {
+  const timing = getCycleTiming(now);
+  const rows = stores.map(store => {
+    const d = getStoreData(store.name);
+    const visits = d.visits || 0;
+    const required = store.frequency;
+    const remaining = Math.max(0, required - visits);
+    const dueByNow = visitsDueByNow(required, timing.elapsed);
+    const complete = remaining === 0;
+    const behind = !complete && visits < dueByNow;
+    return {
+      name: store.name,
+      city: store.city,
+      address: store.address,
+      occm: store.occm,
+      coverage: store.coverage,
+      frequency: required,
+      visits,
+      lastVisit: d.lastVisit || null,
+      required,
+      remaining,
+      coverageRemaining: Math.max(0, store.coverage - visits),
+      extraVisits: Math.max(0, visits - required),
+      dueByNow,
+      behindBy: behind ? dueByNow - visits : 0,
+      complete,
+      behind,
+      status: complete ? 'complete' : (behind ? 'behind' : 'on-track')
+    };
+  });
+
+  const totalRequired = rows.reduce((a, r) => a + r.required, 0);
+  const totalCompleted = rows.reduce((a, r) => a + Math.min(r.visits, r.required), 0);
+  const totalVisitsLogged = rows.reduce((a, r) => a + r.visits, 0);
+  const summary = {
+    totalStores: rows.length,
+    totalRequiredVisits: totalRequired,
+    completedVisits: totalCompleted,
+    totalVisitsLogged,
+    remainingVisits: totalRequired - totalCompleted,
+    percentComplete: totalRequired ? Math.round((totalCompleted / totalRequired) * 1000) / 10 : 100,
+    storesComplete: rows.filter(r => r.complete).length,
+    storesBehind: rows.filter(r => r.behind).length,
+    storesOnTrack: rows.filter(r => !r.complete && !r.behind).length,
+    visitsDueByNow: rows.reduce((a, r) => a + r.dueByNow, 0)
+  };
+
+  return {
+    cycle: {
+      label: CYCLE_INFO.label,
+      start: toLocalISODate(CYCLE_INFO.start),
+      end: toLocalISODate(new Date(CYCLE_INFO.end.getTime() - 86400000)),
+      phase: timing.phase,
+      totalDays: timing.totalDays,
+      dayOfCycle: timing.dayOfCycle,
+      elapsedPercent: Math.round(timing.elapsed * 1000) / 10,
+      asOf: now.toISOString(),
+      behindRule: 'Visits are spread evenly across the cycle; visit k of F is due by fraction k/F of the cycle. dueByNow = floor(F * elapsedFraction). A store is behind when visits < dueByNow and it is not complete.'
+    },
+    summary,
+    stores: rows
+  };
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+const STATUS_LABELS = { complete: 'Complete', 'on-track': 'On track', behind: 'Behind' };
+
+function renderCycleProgress() {
+  const el = document.getElementById('cycleProgress');
+  if (!el) return;
+  const p = computeCycleProgress();
+  const c = p.cycle;
+  const s = p.summary;
+
+  let phaseText;
+  if (c.phase === 'before') phaseText = 'Cycle starts ' + c.start + ' • 0% elapsed';
+  else if (c.phase === 'after') phaseText = 'Cycle ended ' + c.end + ' • 100% elapsed';
+  else phaseText = 'Day ' + c.dayOfCycle + ' of ' + c.totalDays + ' • ' + c.elapsedPercent + '% elapsed';
+
+  const behindRows = p.stores.filter(r => r.behind)
+    .sort((a, b) => b.behindBy - a.behindBy || a.city.localeCompare(b.city));
+
+  const order = { behind: 0, 'on-track': 1, complete: 2 };
+  const sorted = [...p.stores].sort((a, b) =>
+    order[a.status] - order[b.status] || b.behindBy - a.behindBy || b.remaining - a.remaining || a.city.localeCompare(b.city));
+
+  let behindHtml;
+  if (behindRows.length) {
+    behindHtml = '<ul class="behind-list">' + behindRows.map(r =>
+      '<li><span class="behind-flag">Behind:</span> ' + escapeHtml(r.name) + ' (' + escapeHtml(r.city) + ') — ' +
+      r.visits + ' / ' + r.required + ', ' + r.dueByNow + ' due by now</li>').join('') + '</ul>';
+  } else {
+    behindHtml = '<div class="progress-caption">' + (c.phase === 'before'
+      ? 'No stores are behind pace yet (the cycle has not started).'
+      : 'No stores are behind pace.') + '</div>';
+  }
+
+  let tableHtml = '';
+  if (cycleProgressOpen) {
+    tableHtml = '<div class="progress-table-wrap"><table class="progress-table">' +
+      '<thead><tr><th>Store</th><th class="num">Done</th><th class="num">Req.</th><th class="num">Left</th><th class="num">Due now</th><th>Status</th></tr></thead><tbody>' +
+      sorted.map(r =>
+        '<tr class="' + (r.behind ? 'row-behind' : '') + '">' +
+        '<td>' + escapeHtml(r.name) + '<div class="sub">' + escapeHtml(r.city) +
+          (r.lastVisit ? ' • Last: ' + escapeHtml(r.lastVisit) : ' • Never visited') + '</div></td>' +
+        '<td class="num">' + r.visits + '</td>' +
+        '<td class="num">' + r.required + '</td>' +
+        '<td class="num">' + r.remaining + '</td>' +
+        '<td class="num">' + r.dueByNow + '</td>' +
+        '<td><span class="status-badge ' + r.status + '">' + STATUS_LABELS[r.status] + '</span></td>' +
+        '</tr>').join('') +
+      '</tbody></table></div>';
+  }
+
+  el.innerHTML =
+    '<div class="cycle-progress-head">' +
+      '<div class="route-header">Cycle Progress</div>' +
+      '<button class="btn-small" id="toggleProgressBtn">' + (cycleProgressOpen ? 'Hide store breakdown' : 'Show store breakdown') + '</button>' +
+    '</div>' +
+    '<div class="progress-caption">' + escapeHtml(c.label) + ' (' + c.start + ' to ' + c.end + ') • ' + phaseText + '</div>' +
+    '<div class="progress-bar"><div class="progress-fill" style="width:' + Math.min(100, s.percentComplete) + '%"></div></div>' +
+    '<div class="progress-caption">' + s.completedVisits + ' of ' + s.totalRequiredVisits + ' required visits completed (' + s.percentComplete + '%) • ' + s.remainingVisits + ' remaining</div>' +
+    '<div class="cycle-stats">' +
+      '<div class="cycle-stat good"><div class="stat-value">' + s.storesComplete + ' / ' + s.totalStores + '</div><div class="stat-label">Stores complete</div></div>' +
+      '<div class="cycle-stat ' + (s.storesBehind ? 'behind' : '') + '"><div class="stat-value">' + s.storesBehind + '</div><div class="stat-label">Stores behind pace</div></div>' +
+      '<div class="cycle-stat"><div class="stat-value">' + s.storesOnTrack + '</div><div class="stat-label">Stores on track</div></div>' +
+      '<div class="cycle-stat"><div class="stat-value">' + s.visitsDueByNow + '</div><div class="stat-label">Visits due by now (pace)</div></div>' +
+    '</div>' +
+    behindHtml +
+    '<div class="behind-note">Behind = fewer visits logged than are due by now, assuming each store’s required visits are spread evenly across the cycle (visit k of F is due by k/F of the cycle).</div>' +
+    tableHtml;
+
+  document.getElementById('toggleProgressBtn').addEventListener('click', () => {
+    cycleProgressOpen = !cycleProgressOpen;
+    renderCycleProgress();
+  });
+}
+
+function buildExportData(now = new Date()) {
+  const progress = computeCycleProgress(now);
+  const byName = {};
+  progress.stores.forEach(r => { byName[r.name] = r; });
+  return {
+    app: 'Coverage-and-Frequency (Route Helper)',
+    exportedAt: now.toISOString(),
+    exportedOn: toLocalISODate(now),
+    cycle: progress.cycle,
+    progressSummary: progress.summary,
+    stores: stores.map(store => {
+      const r = byName[store.name];
+      const d = getStoreData(store.name);
+      return {
+        name: store.name,
+        city: store.city,
+        address: store.address,
+        coverage: store.coverage,
+        frequency: store.frequency,
+        occm: store.occm,
+        lat: store.lat,
+        lng: store.lng,
+        visits: r.visits,
+        lastVisit: r.lastVisit,
+        visitHistory: Array.isArray(d.visitHistory) ? d.visitHistory : [],
+        requiredVisits: r.required,
+        remainingFrequency: r.remaining,
+        coverageRemaining: r.coverageRemaining,
+        dueByNow: r.dueByNow,
+        behind: r.behind,
+        status: r.status
+      };
+    }),
+    currentPlan: {
+      todaysRoute: plannedRoute ? plannedRoute.map(s => s.name) : null,
+      selectedDayStores: selectedDayStores ? selectedDayStores.map(s => s.name) : null,
+      cyclePlan: cyclePlan ? cyclePlan.map(day => ({ date: toLocalISODate(day.date), stores: day.stores.map(s => s.name) })) : null
+    },
+    rawStoredData: JSON.parse(localStorage.getItem('routeData') || '{}')
+  };
+}
+
+function exportCurrentData() {
+  const now = new Date();
+  const payload = buildExportData(now);
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'coverage-frequency-data-' + toLocalISODate(now) + '.json';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function render(selectedIndex = null) {
@@ -408,6 +646,7 @@ function render(selectedIndex = null) {
 
   document.getElementById('summary').textContent =
     `${needingCount} stores still need visits • ${totalFreqLeft} frequency visits remaining`;
+  renderCycleProgress();
 }
 
 document.getElementById('cityFilter').addEventListener('change', () => { if (!plannedRoute && !cyclePlan && !selectedDayStores) render(); });
@@ -418,5 +657,6 @@ document.getElementById('replanBtn').addEventListener('click', generateCyclePlan
 document.getElementById('clearPlanBtn').addEventListener('click', clearPlan);
 document.getElementById('routeBtn').addEventListener('click', () => openRoute(selectedDayStores || plannedRoute));
 document.getElementById('undoBtn').addEventListener('click', undoLast);
+document.getElementById('exportBtn').addEventListener('click', exportCurrentData);
 
 render();
