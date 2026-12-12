@@ -240,6 +240,7 @@ function planToday() {
   const needing = getPrioritizedStores();
   plannedRoute = nearestNeighbor(needing);
   if (!plannedRoute.length) return alert('All frequency targets are met!');
+  snapshotRouteVisits(plannedRoute);
   cyclePlan = null;
   selectedDayStores = null;
   document.getElementById('clearPlanBtn').style.display = 'block';
@@ -284,12 +285,14 @@ function generateCyclePlan() {
 function showDayStores(index) {
   if (!cyclePlan || !cyclePlan[index]) return;
   selectedDayStores = cyclePlan[index].stores;
+  snapshotRouteVisits(selectedDayStores);
   plannedRoute = null;
   document.getElementById('routeBtn').style.display = 'block';
   render(index);
 }
 
 function clearPlan() {
+  destroyRouteMap();
   plannedRoute = null;
   cyclePlan = null;
   selectedDayStores = null;
@@ -299,6 +302,123 @@ function clearPlan() {
   document.getElementById('routeVisual').style.display = 'none';
   document.getElementById('cycleView').style.display = 'none';
   render();
+}
+
+// ---- Embedded route map (Leaflet + OpenStreetMap) --------------------------
+let routeMap = null;
+let routeVisitBaseline = {};
+
+function snapshotRouteVisits(stops) {
+  routeVisitBaseline = {};
+  (stops || []).forEach(st => { routeVisitBaseline[st.name] = getStoreData(st.name).visits || 0; });
+}
+
+function destroyRouteMap() {
+  if (routeMap) {
+    try { routeMap.remove(); } catch (e) { /* container already gone */ }
+    routeMap = null;
+  }
+}
+
+// A stop counts as visited on this route if its visit count went up since the
+// route (or day) was planned.
+function routeStopVisited(store) {
+  const base = routeVisitBaseline[store.name] || 0;
+  return (getStoreData(store.name).visits || 0) > base;
+}
+
+// Stores only have city-level coordinates, so stops in the same city would
+// stack exactly. Spread them on a small deterministic circle around the city.
+function getRouteMapPoints(stops) {
+  const groups = {};
+  stops.forEach((st, i) => {
+    const key = st.lat + ',' + st.lng;
+    (groups[key] = groups[key] || []).push(i);
+  });
+  return stops.map((st, i) => {
+    const group = groups[st.lat + ',' + st.lng];
+    let lat = st.lat, lng = st.lng;
+    if (group.length > 1) {
+      const k = group.indexOf(i);
+      const angle = -Math.PI / 2 + (2 * Math.PI * k) / group.length;
+      const radius = 0.006 + 0.0015 * Math.max(0, group.length - 6); // degrees (~0.7 km)
+      lat += radius * Math.sin(angle);
+      lng += (radius * Math.cos(angle)) / Math.cos(st.lat * Math.PI / 180);
+    }
+    return { store: st, index: i, lat, lng, visited: routeStopVisited(st) };
+  });
+}
+
+function routePopupHtml(pt) {
+  const st = pt.store;
+  const d = getStoreData(st.name);
+  const rem = getRemaining(st);
+  const status = pt.visited
+    ? '<span class="pop-status done">✓ Visited on this route</span>'
+    : '<span class="pop-status todo">Not yet visited on this route</span>';
+  return '<div class="route-popup"><strong>Stop ' + (pt.index + 1) + ': ' + escapeHtml(st.name) + '</strong><br>' +
+    escapeHtml(st.city) + ' • ' + escapeHtml(st.address.split(',')[0]) + '<br>' +
+    'Visits: ' + (d.visits || 0) + ' / ' + st.frequency +
+    (rem.totalLeft > 0 ? ' (' + rem.totalLeft + ' left)' : ' ✓ frequency met') + '<br>' +
+    status + '</div>';
+}
+
+function renderRouteMap(stops, title) {
+  const visual = document.getElementById('routeVisual');
+  if (!visual || !stops || !stops.length) return;
+  destroyRouteMap();
+
+  const wrap = document.createElement('div');
+  wrap.id = 'routeMapWrap';
+  visual.appendChild(wrap);
+
+  const points = getRouteMapPoints(stops);
+  const sameCity = points.length > 1 && points.some((p, i) => points.some((q, j) => i !== j && p.store.city === q.store.city));
+  const note = sameCity
+    ? '<div class="route-map-note">Stores share city-level locations, so stops in the same city are spaced slightly around that city.</div>'
+    : '';
+  const legend = '<div class="route-map-legend"><span><span class="dot todo"></span>To visit</span>' +
+    '<span><span class="dot done"></span>Visited on this route</span><span>' + points.filter(p => p.visited).length + ' of ' + points.length + ' stops visited</span></div>';
+
+  if (typeof L === 'undefined') {
+    wrap.innerHTML = '<div class="route-map-fallback">Map unavailable (the map library could not be loaded, e.g. offline). ' +
+      'The stop list above shows the route in order.</div>';
+    return;
+  }
+
+  wrap.innerHTML = '<div id="routeMap" aria-label="' + escapeHtml(title || 'Route map') + '"></div>' + legend + note;
+  try {
+    routeMap = L.map('routeMap', { scrollWheelZoom: false });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(routeMap);
+
+    const latlngs = points.map(p => [p.lat, p.lng]);
+    if (latlngs.length > 1) {
+      L.polyline(latlngs, { color: '#8957e5', weight: 4, opacity: 0.85, dashArray: '8 6' }).addTo(routeMap);
+    }
+    points.forEach(p => {
+      const label = String(p.index + 1);
+      const icon = L.divIcon({
+        className: 'route-marker' + (p.visited ? ' done' : ''),
+        html: '<div class="pin">' + label + '</div>',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+        popupAnchor: [0, -14]
+      });
+      L.marker([p.lat, p.lng], { icon, title: (p.index + 1) + '. ' + p.store.name, zIndexOffset: p.visited ? 0 : 100 })
+        .bindPopup(routePopupHtml(p))
+        .addTo(routeMap);
+    });
+
+    if (latlngs.length === 1) routeMap.setView(latlngs[0], 13);
+    else routeMap.fitBounds(L.latLngBounds(latlngs), { padding: [30, 30] });
+    setTimeout(() => { if (routeMap) routeMap.invalidateSize(); }, 0);
+  } catch (e) {
+    destroyRouteMap();
+    wrap.innerHTML = '<div class="route-map-fallback">Map could not be displayed. The stop list above shows the route in order.</div>';
+  }
 }
 
 // ---- Cycle progress + export ----------------------------------------------
@@ -408,12 +528,76 @@ function escapeHtml(str) {
 
 const STATUS_LABELS = { complete: 'Complete', 'on-track': 'On track', behind: 'Behind' };
 
+function getCycleCountdown(now = new Date()) {
+  const start = CYCLE_INFO.start, end = CYCLE_INFO.end;
+  const totalDays = Math.round((end - start) / 86400000);
+  const dayMs = 86400000;
+  // Compare calendar dates (DST-safe via UTC day numbers).
+  const dayNum = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / dayMs;
+  const today = dayNum(now);
+  if (today < dayNum(start)) {
+    const n = dayNum(start) - today;
+    return { phase: 'before', days: n, totalDays,
+      main: 'Starts in ' + n + ' day' + (n === 1 ? '' : 's') + ' · ' + totalDays + '-day cycle',
+      sub: 'Starts ' + toLocalISODate(start) };
+  }
+  const lastDay = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
+  if (today >= dayNum(end)) {
+    return { phase: 'after', days: 0, totalDays, main: 'Cycle ended', sub: 'Ended ' + toLocalISODate(lastDay) };
+  }
+  const left = dayNum(end) - today; // includes today
+  const dayOf = today - dayNum(start) + 1;
+  return { phase: 'during', days: left, totalDays,
+    main: left + ' day' + (left === 1 ? '' : 's') + ' left in cycle',
+    sub: 'Day ' + dayOf + ' of ' + totalDays + ' • ends ' + toLocalISODate(lastDay) };
+}
+
+function buildCycleVisual(c, s) {
+  const pct = Math.min(100, s.percentComplete);
+  const pacePct = Math.min(100, Math.max(0, c.elapsedPercent));
+  const expectedVisits = Math.round(s.totalRequiredVisits * pacePct / 10) / 10;
+  const R = 44, CIRC = 2 * Math.PI * R;
+  const dash = (CIRC * pct / 100).toFixed(2);
+  const paceAngle = (-90 + 360 * pacePct / 100) * Math.PI / 180;
+  const px1 = (52 + (R - 9) * Math.cos(paceAngle)).toFixed(2), py1 = (52 + (R - 9) * Math.sin(paceAngle)).toFixed(2);
+  const px2 = (52 + (R + 9) * Math.cos(paceAngle)).toFixed(2), py2 = (52 + (R + 9) * Math.sin(paceAngle)).toFixed(2);
+
+  let paceStatus;
+  if (c.phase === 'before') paceStatus = '<div class="pace-status">Cycle has not started yet • pace tracking begins ' + c.start + '</div>';
+  else {
+    const diff = Math.round((s.completedVisits - expectedVisits) * 10) / 10;
+    if (diff >= 0) paceStatus = '<div class="pace-status ahead">On pace or ahead • ' + diff + ' visit' + (diff === 1 ? '' : 's') + ' above expected (' + expectedVisits + ')</div>';
+    else paceStatus = '<div class="pace-status behind">Behind overall pace • ' + Math.abs(diff) + ' visit' + (Math.abs(diff) === 1 ? '' : 's') + ' below expected (' + expectedVisits + ')</div>';
+  }
+
+  return '<div class="cycle-visual">' +
+    '<svg class="progress-ring" viewBox="0 0 104 104" role="img" aria-label="' + pct + '% of required visits completed">' +
+      '<circle class="ring-bg" cx="52" cy="52" r="' + R + '" fill="none" stroke-width="10"></circle>' +
+      (pct > 0 ? '<circle class="ring-fg" cx="52" cy="52" r="' + R + '" fill="none" stroke-width="10" stroke-linecap="round" ' +
+        'stroke-dasharray="' + dash + ' ' + CIRC.toFixed(2) + '" transform="rotate(-90 52 52)"></circle>' : '') +
+      (c.phase === 'before' ? '' : '<line class="ring-pace" x1="' + px1 + '" y1="' + py1 + '" x2="' + px2 + '" y2="' + py2 + '" stroke-width="3"></line>') +
+      '<text class="ring-pct" x="52" y="50" text-anchor="middle" dominant-baseline="middle">' + pct + '%</text>' +
+      '<text class="ring-sub" x="52" y="67" text-anchor="middle">complete</text>' +
+    '</svg>' +
+    '<div class="cycle-visual-details">' +
+      '<div class="cycle-counts"><strong>' + s.completedVisits + '</strong> <span class="counts-muted">/ ' + s.totalRequiredVisits + ' required visits</span></div>' +
+      '<div class="progress-caption">' + s.remainingVisits + ' visit' + (s.remainingVisits === 1 ? '' : 's') + ' remaining</div>' +
+      '<div class="progress-bar with-pace"><div class="progress-fill" style="width:' + pct + '%"></div>' +
+        '<div class="pace-marker" title="Expected pace: ' + pacePct + '% of cycle elapsed" style="left:' + pacePct + '%"></div></div>' +
+      '<div class="pace-legend"><span><span class="swatch done"></span>Completed ' + pct + '%</span>' +
+        '<span><span class="swatch pace"></span>Expected pace ' + pacePct + '% (' + c.elapsedPercent + '% of cycle elapsed)</span></div>' +
+      paceStatus +
+    '</div>' +
+  '</div>';
+}
+
 function renderCycleProgress() {
   const el = document.getElementById('cycleProgress');
   if (!el) return;
   const p = computeCycleProgress();
   const c = p.cycle;
   const s = p.summary;
+  const countdown = getCycleCountdown();
 
   let phaseText;
   if (c.phase === 'before') phaseText = 'Cycle starts ' + c.start + ' • 0% elapsed';
@@ -456,13 +640,16 @@ function renderCycleProgress() {
   }
 
   el.innerHTML =
+    '<div class="cycle-countdown phase-' + countdown.phase + (countdown.phase === 'during' && countdown.days <= 7 ? ' ending-soon' : '') + '">' +
+      '<span class="countdown-main">' + escapeHtml(countdown.main) + '</span>' +
+      '<span class="countdown-sub">' + escapeHtml(countdown.sub) + '</span>' +
+    '</div>' +
     '<div class="cycle-progress-head">' +
       '<div class="route-header">Cycle Progress</div>' +
       '<button class="btn-small" id="toggleProgressBtn">' + (cycleProgressOpen ? 'Hide store breakdown' : 'Show store breakdown') + '</button>' +
     '</div>' +
     '<div class="progress-caption">' + escapeHtml(c.label) + ' (' + c.start + ' to ' + c.end + ') • ' + phaseText + '</div>' +
-    '<div class="progress-bar"><div class="progress-fill" style="width:' + Math.min(100, s.percentComplete) + '%"></div></div>' +
-    '<div class="progress-caption">' + s.completedVisits + ' of ' + s.totalRequiredVisits + ' required visits completed (' + s.percentComplete + '%) • ' + s.remainingVisits + ' remaining</div>' +
+    buildCycleVisual(c, s) +
     '<div class="cycle-stats">' +
       '<div class="cycle-stat good"><div class="stat-value">' + s.storesComplete + ' / ' + s.totalStores + '</div><div class="stat-label">Stores complete</div></div>' +
       '<div class="cycle-stat ' + (s.storesBehind ? 'behind' : '') + '"><div class="stat-value">' + s.storesBehind + '</div><div class="stat-label">Stores behind pace</div></div>' +
@@ -542,6 +729,7 @@ function render(selectedIndex = null) {
   const list = document.getElementById('storeList');
   const visual = document.getElementById('routeVisual');
   const cycleEl = document.getElementById('cycleView');
+  destroyRouteMap();
   list.innerHTML = '';
   visual.innerHTML = '';
   visual.style.display = 'none';
@@ -571,6 +759,7 @@ function render(selectedIndex = null) {
     displayStores = selectedDayStores.map(s => ({ ...s, ...getRemaining(s), data: getStoreData(s.name) }));
     visual.style.display = 'block';
     visual.innerHTML = `<div class="route-header">Selected Day’s Stores (Nearest Neighbor order)</div>`;
+    renderRouteMap(selectedDayStores, 'Selected day route map');
   } else if (plannedRoute) {
     displayStores = plannedRoute.map(s => ({ ...s, ...getRemaining(s), data: getStoreData(s.name) }));
     visual.style.display = 'block';
@@ -580,6 +769,7 @@ function render(selectedIndex = null) {
       ${plannedRoute.map((s, i) => `<div>${i + 1}. ${s.name} (${s.city})</div>`).join('')}
       <div>END → ${plannedRoute[plannedRoute.length - 1].name}</div>
     `;
+    renderRouteMap(plannedRoute, 'Today’s route map');
   } else if (!cyclePlan) {
     displayStores = stores
       .map(s => ({ ...s, ...getRemaining(s), data: getStoreData(s.name) }))
