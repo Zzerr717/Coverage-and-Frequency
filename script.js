@@ -195,14 +195,13 @@ function generateCyclePlan() {
 
   const schedule = [];
   let remaining = [...needing];
-  const startDate = new Date(2026, 0, 5); // Monday Jan 5
+  const startDate = new Date(2027, 0, 4); // Monday January 4, 2027
   const maxDays = 8 * 5;
 
   for (let dayNum = 0; dayNum < maxDays && remaining.length; dayNum++) {
     const date = new Date(startDate);
     date.setDate(startDate.getDate() + Math.floor(dayNum / 5) * 7 + (dayNum % 5));
 
-    // Prefer same-city clusters
     const cityGroups = {};
     remaining.forEach(s => {
       if (!cityGroups[s.city]) cityGroups[s.city] = [];
@@ -214,7 +213,7 @@ function generateCyclePlan() {
     const dayStores = pool.slice(0, 9);
     remaining = remaining.filter(s => !dayStores.includes(s));
 
-    schedule.push({ date, stores: dayStores, light: [1, 3, 5].includes(date.getDay()) });
+    schedule.push({ date, stores: dayStores });
   }
 
   cyclePlan = schedule;
@@ -228,8 +227,9 @@ function generateCyclePlan() {
   render();
 }
 
-function showDayStores(dayStores) {
-  selectedDayStores = dayStores;
+function showDayStores(index) {
+  if (!cyclePlan || !cyclePlan[index]) return;
+  selectedDayStores = cyclePlan[index].stores;
   plannedRoute = null;
   document.getElementById('routeBtn').style.display = 'block';
   render();
@@ -299,23 +299,24 @@ function render() {
 
   if (cyclePlan && !selectedDayStores) {
     cycleEl.style.display = 'block';
-    let html = '<div class="route-header">8-Week Optimized Plan</div><div class="calendar">';
+    let html = '<div class="route-header">8-Week Optimized Plan (starts Mon Jan 4, 2027)</div><div class="calendar">';
     html += '<div class="cal-header">Mon</div><div class="cal-header">Tue</div><div class="cal-header">Wed</div><div class="cal-header">Thu</div><div class="cal-header">Fri</div><div class="cal-header"></div><div class="cal-header"></div>';
 
-    const start = new Date(2026, 0, 5);
+    const start = new Date(2027, 0, 4);
+    let planIndex = 0;
     for (let week = 0; week < 8; week++) {
       html += `<div class="week-label">Week ${week + 1}</div>`;
       for (let dow = 1; dow <= 7; dow++) {
         const dayDate = new Date(start);
         dayDate.setDate(start.getDate() + week * 7 + (dow - 1));
-        const match = cyclePlan.find(p => p.date.toDateString() === dayDate.toDateString());
         if (dow > 5) {
           html += `<div class="cal-day empty"></div>`;
-        } else if (match) {
-          html += `<div class="cal-day has-stores" onclick='showDayStores(${JSON.stringify(match.stores)})'>
+        } else if (planIndex < cyclePlan.length && cyclePlan[planIndex].date.toDateString() === dayDate.toDateString()) {
+          html += `<div class="cal-day has-stores" onclick="showDayStores(${planIndex})">
             <div class="cal-date">${dayDate.getDate()}</div>
-            <div class="cal-count">${match.stores.length}</div>
+            <div class="cal-count">${cyclePlan[planIndex].stores.length}</div>
           </div>`;
+          planIndex++;
         } else {
           html += `<div class="cal-day"><div class="cal-date">${dayDate.getDate()}</div></div>`;
         }
