@@ -1,3 +1,21 @@
+const cityCoords = {
+  "Knoxville": { lat: 35.9606, lng: -83.9207 },
+  "Powell": { lat: 36.0312, lng: -84.0291 },
+  "Clinton": { lat: 36.1034, lng: -84.1319 },
+  "Oak Ridge": { lat: 36.0104, lng: -84.2696 },
+  "Oneida": { lat: 36.4987, lng: -84.5105 },
+  "Wartburg": { lat: 36.1045, lng: -84.5908 },
+  "Oliver Springs": { lat: 36.0384, lng: -84.3416 },
+  "Huntsville": { lat: 36.4106, lng: -84.4905 },
+  "Heiskell": { lat: 36.0851, lng: -84.0566 },
+  "Helenwood": { lat: 36.4201, lng: -84.5405 },
+  "Harriman": { lat: 35.9340, lng: -84.5519 },
+  "Sunbright": { lat: 36.2462, lng: -84.6716 },
+  "Coalfield": { lat: 36.0334, lng: -84.4516 },
+  "Winfield": { lat: 36.5645, lng: -84.4555 },
+  "Pioneer": { lat: 36.4323, lng: -84.3122 }
+};
+
 const stores = [
   {name:"WEIGEL'S #20 / 322550", city:"Powell", address:"2119 West Emory Road, Powell, TN 37849", coverage:2, frequency:3, occm:"HV"},
   {name:"GIT-N-GO MKT. #1 / 322619", city:"Clinton", address:"1106 North Charles G Seivers Boulevard, Clinton, TN 37716", coverage:2, frequency:3, occm:"HV"},
@@ -118,7 +136,11 @@ const stores = [
   {name:"Powell Tobacco & Beer / C66704", city:"Powell", address:"2305 West Emory Road, Powell, TN 37849", coverage:2, frequency:2, occm:"NV"},
   {name:"Orbit Express #4 / C68094", city:"Powell", address:"2116 West Emory Road, Powell, TN 37849", coverage:2, frequency:2, occm:"NV"},
   {name:"CEDAR CORNER MARKET / C79169", city:"Knoxville", address:"9133 Executive Park Drive, Knoxville, TN 37923", coverage:1, frequency:1, occm:"LV"}
-];
+].map(s => ({
+  ...s,
+  lat: cityCoords[s.city]?.lat || 35.96,
+  lng: cityCoords[s.city]?.lng || -83.92
+}));
 
 let data = JSON.parse(localStorage.getItem('routeData') || '{}');
 let lastAction = null;
@@ -136,6 +158,41 @@ function getRemaining(store) {
   const freqLeft = Math.max(0, store.frequency - d.visits);
   const covLeft = Math.max(0, store.coverage - d.visits);
   return { freqLeft, covLeft, totalLeft: freqLeft };
+}
+
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 3958.8;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon/2) * Math.sin(dLon/2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function nearestNeighbor(storesList, startLat = 36.03, startLng = -84.03) {
+  if (!storesList.length) return [];
+  const remaining = [...storesList];
+  const route = [];
+  let currentLat = startLat;
+  let currentLng = startLng;
+
+  while (remaining.length && route.length < 9) {
+    let nearestIdx = 0;
+    let nearestDist = Infinity;
+    remaining.forEach((s, i) => {
+      const dist = haversine(currentLat, currentLng, s.lat, s.lng);
+      if (dist < nearestDist) {
+        nearestDist = dist;
+        nearestIdx = i;
+      }
+    });
+    const next = remaining.splice(nearestIdx, 1)[0];
+    route.push(next);
+    currentLat = next.lat;
+    currentLng = next.lng;
+  }
+  return route;
 }
 
 function logVisit(name) {
@@ -178,7 +235,7 @@ function getPrioritizedStores() {
 
 function planToday() {
   const needing = getPrioritizedStores();
-  plannedRoute = needing.slice(0, 9);
+  plannedRoute = nearestNeighbor(needing);
   if (!plannedRoute.length) return alert('All frequency targets are met!');
   cyclePlan = null;
   selectedDayStores = null;
@@ -195,25 +252,19 @@ function generateCyclePlan() {
 
   const schedule = [];
   let remaining = [...needing];
-  const startDate = new Date(2027, 0, 4); // Monday January 4, 2027
+  const startDate = new Date(2027, 0, 4);
   const maxDays = 8 * 5;
 
   for (let dayNum = 0; dayNum < maxDays && remaining.length; dayNum++) {
     const date = new Date(startDate);
     date.setDate(startDate.getDate() + Math.floor(dayNum / 5) * 7 + (dayNum % 5));
 
-    const cityGroups = {};
-    remaining.forEach(s => {
-      if (!cityGroups[s.city]) cityGroups[s.city] = [];
-      cityGroups[s.city].push(s);
-    });
-    const bestCity = Object.keys(cityGroups).sort((a, b) => cityGroups[b].length - cityGroups[a].length)[0];
-    const pool = cityGroups[bestCity] || remaining;
-
-    const dayStores = pool.slice(0, 9);
+    const dayStores = nearestNeighbor(remaining);
     remaining = remaining.filter(s => !dayStores.includes(s));
 
-    schedule.push({ date, stores: dayStores });
+    if (dayStores.length) {
+      schedule.push({ date, stores: dayStores });
+    }
   }
 
   cyclePlan = schedule;
@@ -281,7 +332,7 @@ function render() {
   if (selectedDayStores) {
     displayStores = selectedDayStores.map(s => ({ ...s, ...getRemaining(s), data: getStoreData(s.name) }));
     visual.style.display = 'block';
-    visual.innerHTML = `<div class="route-header">Selected Day’s Stores</div>`;
+    visual.innerHTML = `<div class="route-header">Selected Day’s Stores (Nearest Neighbor order)</div>`;
   } else if (plannedRoute) {
     displayStores = plannedRoute.map(s => ({ ...s, ...getRemaining(s), data: getStoreData(s.name) }));
     visual.style.display = 'block';
